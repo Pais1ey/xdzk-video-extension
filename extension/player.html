@@ -151,6 +151,10 @@
             <input id="cue-search" type="search" autocomplete="off" placeholder="输入关键词或时间">
           </div>
           <div class="cue-summary"><span id="cue-count" role="status"></span><label class="ui-switch cue-follow-option"><input id="cue-follow" type="checkbox" checked><span>跟随播放</span></label></div>
+          <div class="cue-export">
+            <button type="button" id="export-cues" title="把当前字幕导出为 TXT 文本"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"/></svg><span>导出 TXT</span></button>
+            <label class="ui-switch cue-stamp-option"><input id="cue-stamp" type="checkbox"><span>带时间戳</span></label>
+          </div>
         </div>
         <p id="cue-empty">选择课程字幕，或导入 SRT / VTT 文件。</p>
         <ol id="cue-list" aria-label="字幕时间和内容" hidden></ol>

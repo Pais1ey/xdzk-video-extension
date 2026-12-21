@@ -302,10 +302,21 @@ main :where(button, select):hover:enabled, summary:hover {
   border-color: var(--accent); outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 14%, transparent);
 }
-.cue-follow-option { font-size: 12px; color: var(--muted); gap: 6px; }
-.cue-follow-option input[type="checkbox"] { width: 28px; height: 16px; }
-.cue-follow-option input[type="checkbox"]::after { width: 10px; height: 10px; }
-.cue-follow-option input[type="checkbox"]:checked::after { transform: translateX(12px); }
+.cue-follow-option, .cue-stamp-option { font-size: 12px; color: var(--muted); gap: 6px; white-space: nowrap; }
+.cue-follow-option input[type="checkbox"], .cue-stamp-option input[type="checkbox"] { width: 28px; height: 16px; }
+.cue-follow-option input[type="checkbox"]::after, .cue-stamp-option input[type="checkbox"]::after { width: 10px; height: 10px; }
+.cue-follow-option input[type="checkbox"]:checked::after, .cue-stamp-option input[type="checkbox"]:checked::after { transform: translateX(12px); }
+.cue-export { display: flex; align-items: center; gap: 8px; }
+.cue-export button {
+  flex: 1; min-width: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 4px 10px;
+  font-size: 13px; font-weight: 560; color: var(--accent);
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.cue-export button:hover:enabled { border-color: var(--strong-line); background: var(--tint); }
+.cue-export .icon { width: 14px; height: 14px; }
 .cue-summary, #cue-empty, #shared-caption-note, #caption-hint { font-size: 12px; color: var(--muted); }
 #caption-hint { margin-top: 8px; }
 #cue-list {
@@ -344,5 +355,5 @@ main :where(button, select):hover:enabled, summary:hover {
 }
 @media (pointer: coarse) {
   main :is(button, select, summary, input[type="range"], input[type="search"], input[type="number"]),
-  .segmented-radios label, .cue-summary label, .auto-next-option { min-height: 44px; }
+  .segmented-radios label, .cue-summary label, .cue-export label, .auto-next-option { min-height: 44px; }
 }

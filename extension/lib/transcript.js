@@ -1,17 +1,35 @@
 import { formatClock } from "./media.js";
 
+// Exported files are read outside the player, so timestamps always carry hours.
+function exportClock(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const pad = (part) => String(part).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+}
+
+function safeFileName(title) {
+  const name = (title || "")
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/^[-.\s]+|[-.\s]+$/g, "");
+  return (name || "字幕").slice(0, 80);
+}
+
 // The browser parses both course and imported captions. Use those same native
 // cues for text, timing and highlighting, including overlapping cues.
 /**
  * @param {HTMLElement} panel
  * @param {(seconds: number) => void} seekToCue
- * @param {{ onReleaseFocus?: () => void }} [options]
+ * @param {{ onReleaseFocus?: () => void, getTitle?: () => string }} [options]
  */
-export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined } = {}) {
+export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined, getTitle = undefined } = {}) {
   const doc = panel.ownerDocument;
+  const view = doc.defaultView;
   const find = (selector) => panel.querySelector(selector);
   const search = find("#cue-search");
   const follow = find("#cue-follow");
+  const stamp = find("#cue-stamp");
+  const exportButton = find("#export-cues");
   const list = find("#cue-list");
   const count = find("#cue-count");
   const empty = find("#cue-empty");
@@ -49,6 +67,7 @@ export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined } 
     }
     count.textContent = query ? `匹配 ${matches} / ${rows.size} 条` : `共 ${rows.size} 条`;
     find(".transcript-tools").hidden = !rows.size;
+    exportButton.disabled = !rows.size;
     list.hidden = !matches;
     empty.hidden = matches > 0;
     empty.textContent = rows.size ? "没有匹配的字幕，试试其他关键词。" : "选择课程字幕，或导入 SRT / VTT 文件。";
@@ -77,14 +96,14 @@ export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined } 
       const button = doc.createElement("button");
       button.type = "button";
       button.dataset.start = String(cue.startTime);
-      const stamp = doc.createElement("time");
-      stamp.textContent = formatClock(cue.startTime);
+      const time = doc.createElement("time");
+      time.textContent = formatClock(cue.startTime);
       const content = doc.createElement("span");
       content.textContent = text;
-      button.append(stamp, content);
+      button.append(time, content);
       item.append(button);
       fragment.append(item);
-      rows.set(cue, { item, button, searchText: stamp.textContent + " " + text.toLowerCase() });
+      rows.set(cue, { item, button, searchText: time.textContent + " " + text.toLowerCase(), text });
       setAvailable(cue, button);
     }
     list.replaceChildren(fragment);
@@ -93,6 +112,19 @@ export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined } 
     filter();
     track?.addEventListener("cuechange", highlight);
     highlight();
+  }
+  function exportText() {
+    if (!rows.size) return;
+    const stamped = stamp.checked;
+    const lines = [];
+    for (const [cue, row] of rows) lines.push((stamped ? `[${exportClock(cue.startTime)}] ` : "") + row.text);
+    const blob = new view.Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = view.URL.createObjectURL(blob);
+    const link = doc.createElement("a");
+    link.href = url;
+    link.download = safeFileName(getTitle?.()) + ".txt";
+    link.click();
+    view.setTimeout(() => view.URL.revokeObjectURL(url), 0);
   }
   search.addEventListener("input", filter);
   search.addEventListener("keydown", (event) => {
@@ -103,6 +135,7 @@ export function bindTranscript(panel, seekToCue, { onReleaseFocus = undefined } 
     }
   });
   follow.addEventListener("change", followCurrent);
+  exportButton.addEventListener("click", exportText);
   list.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-start]");
     if (button && !button.disabled) seekToCue(Number(button.dataset.start));
