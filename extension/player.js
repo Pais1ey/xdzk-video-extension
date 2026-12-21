@@ -221,7 +221,10 @@ const speedControl = bindPlaybackSpeed($("speed-control"), (value) => {
 const transcript = bindTranscript($("review"), (seconds) => {
   playlist.cancelCountdown();
   if (engine?.range()) engine.seek(seconds - (reviewClock === 1 ? engine.offset : 0));
-}, { onReleaseFocus: focusGuard.focusPlayer });
+}, {
+  onReleaseFocus: focusGuard.focusPlayer,
+  getTitle: () => [$("course-title").textContent, $("lesson-subtitle").textContent].filter(Boolean).join(" ")
+});
 
 const subtitles = videos.map((video, index) => bindSubtitles($("subtitles-" + index), video, async (key) => {
   const result = await chrome.runtime.sendMessage({ type: "GET_SUBTITLES", id, key });

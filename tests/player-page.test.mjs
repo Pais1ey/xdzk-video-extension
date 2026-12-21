@@ -215,6 +215,40 @@ test("opening, searching and seeking secondary-camera captions respects offset, 
   assert.equal(captionRequests.length, 2);
 });
 
+test("transcript exports every cue to a txt file, optionally with timestamps", async () => {
+  const dom = new JSDOM(`<aside id="review">
+    <div class="transcript-tools" hidden>
+      <input id="cue-search" type="search"><input id="cue-follow" type="checkbox" checked>
+      <span id="cue-count"></span>
+      <input id="cue-stamp" type="checkbox"><button id="export-cues" type="button"></button>
+    </div>
+    <p id="cue-empty"></p><ol id="cue-list" hidden></ol>
+  </aside>`, { url: "https://extension.test/player.html" });
+  const { window } = dom;
+  const downloads = [];
+  window.Blob = class { constructor(parts, options) { this.parts = parts; this.type = options?.type || ""; } };
+  window.URL.createObjectURL = (blob) => { downloads.push(blob); return "blob:export/" + downloads.length; };
+  window.URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function () { downloads.at(-1).fileName = this.download; };
+  const track = Object.assign(new window.EventTarget(), { cues: [
+    { startTime: 12.5, endTime: 14, text: "第一句" },
+    { startTime: 3725, endTime: 3728, text: "第二句" }
+  ] });
+  try {
+    const transcript = bindTranscript(window.document.getElementById("review"), () => {}, { getTitle: () => "计算方法 第1讲" });
+    transcript.setTrack(track);
+    const button = window.document.getElementById("export-cues");
+    button.click();
+    assert.equal(downloads[0].fileName, "计算方法 第1讲.txt");
+    assert.equal(downloads[0].parts.join(""), "第一句\n第二句\n");
+    window.document.getElementById("cue-stamp").checked = true;
+    button.click();
+    assert.equal(downloads[1].parts.join(""), "[00:00:12] 第一句\n[01:02:05] 第二句\n");
+    transcript.setTrack(null);
+    assert.equal(button.disabled, true);
+  } finally { window.close(); }
+});
+
 test("keyboard shortcuts seek and toggle playback without pausing active playback or hijacking inputs", async (t) => {
   const { dom, document, videos } = await page({
     prepareMedia(win) {
